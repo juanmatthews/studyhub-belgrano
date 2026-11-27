@@ -1,13 +1,13 @@
 class Modelo {
     constructor() {
         this.apuntes = [
-            { id: 1, categoria: 'interfaces', badge: 'Interfaces', titulo: 'Patrones de Diseño UI y UX Móvil', profesor: 'Prof. M. Belgrano', color: 'blue', resumen: 'Guía práctica sobre Mobile First, Ley de Fitts, Ley de Hick y patrones de navegación táctil.' },
-            { id: 2, categoria: 'bd', badge: 'Base de Datos', titulo: 'Normalización y Reglas de Negocio', profesor: 'Ing. G. Villaro', color: 'emerald', resumen: 'Formas normales (1FN, 2FN, 3FN), integridad referencial y modelado entidad-relación.' },
-            { id: 3, categoria: 'ingles', badge: 'Inglés', titulo: 'Technical English for SysAdmins', profesor: 'Lic. J. Gómez', color: 'amber', resumen: 'Vocabulario técnico para documentación de arquitectura, APIs y despliegue en servidores.' },
-            { id: 4, categoria: 'interfaces', badge: 'Interfaces', titulo: 'Heurísticas de Nielsen y WCAG', profesor: 'Prof. M. Belgrano', color: 'blue', resumen: 'Las 10 heurísticas de usabilidad y pautas de accesibilidad web (contraste, ARIA y semántica).' },
-            { id: 5, categoria: 'bd', badge: 'Base de Datos', titulo: 'Consultas SQL Avanzadas', profesor: 'Ing. G. Villaro', color: 'emerald', resumen: 'Joins complejos, subconsultas, índices y optimización de rendimiento en motores relacionales.' },
-            { id: 6, categoria: 'ingles', badge: 'Inglés', titulo: 'Tech Vocabulary Glossary', profesor: 'Lic. J. Gómez', color: 'amber', resumen: 'Glosario bilingüe de términos clave en ingeniería de software y metodologías ágiles.' }
-        ];
+        { id: 1, categoria: 'interfaces', badge: 'Interfaces', titulo: 'Patrones de Diseño UI y UX Móvil', profesor: 'Prof. M. Belgrano', color: 'blue' },
+        { id: 2, categoria: 'bd', badge: 'Base de Datos', titulo: 'Normalización y Reglas de Negocio', profesor: 'Ing. G. Villaro', color: 'emerald' },
+        { id: 3, categoria: 'ingles', badge: 'Inglés', titulo: 'Technical English for SysAdmins', profesor: 'Lic. J. Gómez', color: 'amber' },
+        { id: 4, categoria: 'interfaces', badge: 'Interfaces', titulo: 'Heurísticas de Nielsen', profesor: 'Prof. M. Belgrano', color: 'blue' },
+        { id: 5, categoria: 'bd', badge: 'Base de Datos', titulo: 'Consultas SQL Avanzadas', profesor: 'Ing. G. Villaro', color: 'emerald' },
+        { id: 6, categoria: 'ingles', badge: 'Inglés', titulo: 'Tech Vocabulary Glossary', profesor: 'Lic. J. Gómez', color: 'amber' }
+    ];
 
         this.categorias = [
             { id: 'todos', label: 'Todos' },
@@ -17,14 +17,13 @@ class Modelo {
             { id: 'ingles', label: 'Inglés' }
         ];
 
-        // Persistencia en LocalStorage con fechas vigentes para la mesa de examen
+        // REEMPLAZO: Lógica con LocalStorage y fechas reales para el calendario
         const eventosGuardados = JSON.parse(localStorage.getItem('studyhub_eventos'));
         if (eventosGuardados && eventosGuardados.length > 0) {
             this.eventos = eventosGuardados;
         } else {
             this.eventos = [
-                { id: 1, fecha: '2026-12-18', mesStr: 'Dic', dia: '18', tipo: 'Final', materia: 'Arq. y Diseño de Interfaces', detalle: 'Defensa Oral Final - Mesa 1', color: 'red' },
-                { id: 2, fecha: '2026-12-28', mesStr: 'Dic', dia: '28', tipo: 'Final', materia: 'Base de Datos II', detalle: 'Examen Final Regular - Aula 3', color: 'amber' }
+                { id: 1, fecha: '2026-10-29', mesStr: 'Oct', dia: '29', tipo: 'Parcial', materia: 'Arq. y Diseño de Interfaces', detalle: 'Examen Parcial Nro 2', color: 'red' }
             ];
             localStorage.setItem('studyhub_eventos', JSON.stringify(this.eventos));
         }
@@ -33,26 +32,28 @@ class Modelo {
     }
 
     obtenerTodosLosApuntes() { return this.apuntes; }
-    obtenerApuntePorId(id) { return this.apuntes.find(a => a.id === id); }
-
     obtenerApuntesPorCategoria(categoria) {
         if (categoria === 'todos') return this.apuntes;
         if (categoria === 'favoritos') return this.apuntes.filter(apunte => this.favoritos.includes(apunte.id));
         return this.apuntes.filter(apunte => apunte.categoria === categoria);
     }
-
     obtenerCantidadApuntes() { return this.apuntes.length; }
+
     obtenerCategorias() { return this.categorias; }
     obtenerEventos() { return this.eventos; }
-    obtenerFavoritos() { return this.favoritos; }
+
+    obtenerFavoritos() {
+        return this.favoritos;
+    }
 
     toggleFavorito(id) {
         const index = this.favoritos.indexOf(id);
         if (index === -1) {
-            this.favoritos.push(id);
+            this.favoritos.push(id); // (Create)
         } else {
-            this.favoritos.splice(index, 1);
+            this.favoritos.splice(index, 1); // (Delete)
         }
+        // Persistir en memoria (Update)
         localStorage.setItem('studyhub_favoritos', JSON.stringify(this.favoritos));
     }
 
@@ -67,92 +68,47 @@ class Modelo {
         localStorage.setItem('studyhub_eventos', JSON.stringify(this.eventos));
     }
 
-    // EXPORTAR DATOS (JSON y CSV)
-    exportarJSON() {
-        const respaldo = {
-            app: 'StudyHub Belgrano',
-            version: '1.0',
-            fechaExportacion: new Date().toISOString(),
-            eventos: this.eventos,
-            favoritos: this.favoritos
+    exportarDatosJSON() {
+        const datos = {
+            eventos: JSON.parse(localStorage.getItem('studyhub_eventos')) || [],
+            favoritos: JSON.parse(localStorage.getItem('studyhub_favoritos')) || []
         };
-        return JSON.stringify(respaldo, null, 2);
+
+        const blob = new Blob([JSON.stringify(datos, null, 2)], {type: 'application/json'});
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'studyhub_backup.json';
+        document.body.appendChild(a);
+        a.click();
+
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
     }
 
-    exportarCSV() {
-        const encabezados = ['id', 'fecha', 'mesStr', 'dia', 'tipo', 'materia', 'detalle', 'color'];
-        const filas = this.eventos.map(e =>
-            encabezados.map(campo => `"${String(e[campo] || '').replace(/"/g, '""')}"`).join(',')
-        );
-        // Incluye BOM UTF-8 para compatibilidad directa con Microsoft Excel
-        return '\uFEFF' + [encabezados.join(','), ...filas].join('\n');
-    }
+    importarDatosJSON(archivo, callbackRecargarVista) {
+        const lector = new FileReader();
 
-    // IMPORTAR DATOS (JSON y CSV)
-    importarJSON(contenidoTexto) {
-        const datos = JSON.parse(contenidoTexto);
-        if (!Array.isArray(datos.eventos)) {
-            throw new Error('El archivo JSON no contiene una lista válida de eventos.');
-        }
-        this.eventos = datos.eventos;
-        this.favoritos = Array.isArray(datos.favoritos) ? datos.favoritos : [];
+        lector.onload = (evento) => {
+            try {
+                const datosImportados = JSON.parse(evento.target.result);
 
-        localStorage.setItem('studyhub_eventos', JSON.stringify(this.eventos));
-        localStorage.setItem('studyhub_favoritos', JSON.stringify(this.favoritos));
-    }
-
-    importarCSV(contenidoTexto) {
-        const textoLimpio = contenidoTexto.replace(/^\uFEFF/, '').trim();
-        const lineas = textoLimpio.split(/\r?\n/);
-        if (lineas.length < 2) throw new Error('El archivo CSV está vacío o no tiene registros.');
-
-        const delimitador = lineas[0].includes(';') ? ';' : ',';
-        const nuevosEventos = [];
-
-        for (let i = 1; i < lineas.length; i++) {
-            if (!lineas[i].trim()) continue;
-            const columnas = this._parsearLineaCSV(lineas[i], delimitador);
-            if (columnas.length < 6) continue;
-
-            nuevosEventos.push({
-                id: Number(columnas[0]) || Date.now() + i,
-                fecha: columnas[1] || '2026-12-01',
-                mesStr: columnas[2] || 'Dic',
-                dia: (columnas[3] || '01').padStart(2, '0'),
-                tipo: columnas[4] || 'Personal',
-                materia: columnas[5],
-                detalle: columnas[6] || 'Importado desde CSV',
-                color: ['red', 'amber', 'emerald', 'blue'].includes(columnas[7]) ? columnas[7] : 'blue'
-            });
-        }
-
-        if (nuevosEventos.length === 0) throw new Error('No se encontraron eventos válidos en el CSV.');
-        this.eventos = nuevosEventos;
-        localStorage.setItem('studyhub_eventos', JSON.stringify(this.eventos));
-    }
-
-    _parsearLineaCSV(linea, delimitador) {
-        const resultado = [];
-        let actual = '';
-        let enComillas = false;
-
-        for (let i = 0; i < linea.length; i++) {
-            const char = linea[i];
-            if (char === '"') {
-                if (enComillas && linea[i + 1] === '"') {
-                    actual += '"';
-                    i++;
-                } else {
-                    enComillas = !enComillas;
+                if (datosImportados.eventos) {
+                    this.eventos = datosImportados.eventos;
+                    localStorage.setItem('studyhub_eventos', JSON.stringify(datosImportados.eventos));
                 }
-            } else if (char === delimitador && !enComillas) {
-                resultado.push(actual.trim());
-                actual = '';
-            } else {
-                actual += char;
+                if (datosImportados.favoritos) {
+                    this.favoritos = datosImportados.favoritos;
+                    localStorage.setItem('studyhub_favoritos', JSON.stringify(datosImportados.favoritos));
+                }
+
+                callbackRecargarVista();
+                alert("Datos restaurados con exito!!!");
+            } catch (error) {
+                alert("El archivo no tiene el formato correcto o esta corrupto.");
             }
-        }
-        resultado.push(actual.trim());
-        return resultado;
+        };
+        lector.readAsText(archivo);
     }
 }

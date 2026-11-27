@@ -54,6 +54,18 @@
                     <h1 class="text-2xl md:text-5xl font-bold text-slate-900 mt-1">StudyHub Belgrano</h1>
                 </div>
             </div>
+            <!-- Botones de Respaldo JSON con Accesibilidad ARIA -->
+            <div class="flex items-center gap-3 ml-4 border-l border-slate-300 pl-4" role="group" aria-label="Opciones de copia de seguridad">
+                <button id="btn-exportar" aria-label="Exportar copia de seguridad en formato JSON" class="flex items-center gap-1 text-sm text-slate-600 hover:text-blue-600 font-medium transition-colors" title="Descargar copia de seguridad">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">download</span>
+        <span class="hidden md:inline">Exportar</span>
+                </button>
+                <label for="input-importar" aria-label="Importar copia de seguridad en formato JSON" class="flex items-center gap-1 text-sm text-slate-600 hover:text-emerald-600 font-medium transition-colors cursor-pointer" title="Restaurar copia de seguridad">
+                    <span class="material-symbols-outlined text-[20px]" aria-hidden="true">upload</span>
+                    <span class="hidden md:inline">Importar</span>
+                    <input type="file" id="input-importar" accept=".json" class="hidden" aria-label="Seleccionar archivo JSON para importar">
+                </label>
+            </div>
         </header>
         
         <article class="bg-white p-4 md:p-8 rounded-2xl shadow-sm border border-slate-100 space-y-4">
