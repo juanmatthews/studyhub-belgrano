@@ -10,6 +10,45 @@ class Vista {
         this.contadorApuntes = document.getElementById('contador-apuntes');
         this.contenedorFiltros = document.getElementById('contenedor-filtros');
         this.contenedorCalendario = document.getElementById('contenedor-calendario');
+        this.toastEl = document.getElementById('toast-notificacion');
+        this.selectorRol = document.getElementById('selector-rol-global');
+        this.btnSubmitEvento = document.getElementById('btn-submit-evento');
+
+        // Mapeo explícito de clases Tailwind para evitar problemas de compilación dinámica
+        this.estilosColor = {
+            blue: { badge: 'bg-blue-50 text-blue-700', pill: 'bg-blue-100 text-blue-700', hover: 'hover:bg-blue-50 hover:text-blue-600' },
+            emerald: { badge: 'bg-emerald-50 text-emerald-700', pill: 'bg-emerald-100 text-emerald-700', hover: 'hover:bg-emerald-50 hover:text-emerald-600' },
+            amber: { badge: 'bg-amber-50 text-amber-700', pill: 'bg-amber-100 text-amber-700', hover: 'hover:bg-amber-50 hover:text-amber-600' },
+            red: { badge: 'bg-red-50 text-red-700', pill: 'bg-red-100 text-red-700', hover: 'hover:bg-red-50 hover:text-red-600' }
+        };
+    }
+
+    mostrarNotificacion(mensaje, tipo = 'exito') {
+        if (!this.toastEl) return;
+        this.toastEl.textContent = mensaje;
+        this.toastEl.className = 'fixed top-4 right-4 md:top-20 md:right-8 z-50 max-w-sm px-4 py-3 rounded-xl shadow-lg border text-sm font-medium transition-all ' +
+            (tipo === 'error'
+                ? 'bg-red-50 text-red-800 border-red-200'
+                : 'bg-slate-900 text-white border-slate-700');
+        this.toastEl.classList.remove('hidden');
+
+        clearTimeout(this._toastTimer);
+        this._toastTimer = setTimeout(() => {
+            this.toastEl.classList.add('hidden');
+        }, 3500);
+    }
+
+    actualizarRolVisual(rol) {
+        if (!this.btnSubmitEvento) return;
+        if (rol === 'profesor') {
+            this.btnSubmitEvento.textContent = 'Publicar Parcial Oficial';
+            this.btnSubmitEvento.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+            this.btnSubmitEvento.classList.add('bg-red-600', 'hover:bg-red-700');
+        } else {
+            this.btnSubmitEvento.textContent = 'Guardar Evento Personal';
+            this.btnSubmitEvento.classList.remove('bg-red-600', 'hover:bg-red-700');
+            this.btnSubmitEvento.classList.add('bg-blue-600', 'hover:bg-blue-700');
+        }
     }
 
     cambiarPantalla(idDestino) {
@@ -18,28 +57,34 @@ class Vista {
 
         document.querySelectorAll('.nav-btn').forEach(btn => {
             btn.classList.remove('text-blue-600');
-            btn.classList.add('text-slate-400');
-            if(btn.dataset.target === idDestino) {
+            btn.classList.add('text-slate-500');
+            if (btn.dataset.target === idDestino) {
                 btn.classList.add('text-blue-600');
-                btn.classList.remove('text-slate-400');
+                btn.classList.remove('text-slate-500');
             }
         });
         window.scrollTo(0, 0);
     }
 
     renderizarApuntes(apuntes, favoritos = []) {
+        if (apuntes.length === 0) {
+            this.contenedorApuntes.innerHTML = `<p class="text-sm text-slate-500 italic col-span-full">No hay apuntes en esta categoría todavía.</p>`;
+            return;
+        }
+
         this.contenedorApuntes.innerHTML = apuntes.map(apunte => {
             const esFav = favoritos.includes(apunte.id);
             const iconRelleno = esFav ? 'font-variation-settings: "FILL" 1;' : 'font-variation-settings: "FILL" 0;';
-            const colorBtn = esFav ? 'text-amber-500 bg-amber-50' : 'text-slate-400 bg-slate-50 hover:bg-slate-100';
-            const labelFav = esFav ? `Quitar ${apunte.titulo} de favoritos` : `Agregar ${apunte.titulo} a favoritos`;
+            const colorBtn = esFav ? 'text-amber-600 bg-amber-50' : 'text-slate-500 bg-slate-50 hover:bg-slate-100';
+            const labelFav = esFav ? `Quitar ${apunte.titulo} de favoritos` : `Guardar ${apunte.titulo} en favoritos`;
+            const estilo = this.estilosColor[apunte.color] || this.estilosColor.blue;
 
             return `
             <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between gap-4">
                 <div class="space-y-1 min-w-0 flex-1">
-                    <span class="inline-block px-2 py-0.5 bg-${apunte.color}-50 text-${apunte.color}-600 text-[10px] font-bold uppercase rounded tracking-wide">${apunte.badge}</span>
+                    <span class="inline-block px-2 py-0.5 ${estilo.badge} text-[10px] font-bold uppercase rounded tracking-wide">${apunte.badge}</span>
                     <h3 class="font-semibold text-sm text-slate-800 line-clamp-1">${apunte.titulo}</h3>
-                    <p class="text-xs text-slate-400 flex items-center gap-1">
+                    <p class="text-xs text-slate-500 flex items-center gap-1">
                         <span class="material-symbols-outlined text-sm" aria-hidden="true">person</span> ${apunte.profesor}
                     </p>
                 </div>
@@ -47,7 +92,7 @@ class Vista {
                     <button data-id="${apunte.id}" aria-label="${labelFav}" aria-pressed="${esFav}" class="btn-favorito p-2.5 rounded-xl transition-all border border-slate-100 flex-shrink-0 ${colorBtn}" style="${iconRelleno}">
                         <span class="material-symbols-outlined text-xl" aria-hidden="true">bookmark</span>
                     </button>
-                    <button aria-label="Descargar apunte: ${apunte.titulo}" class="p-2.5 bg-slate-50 text-slate-700 hover:bg-${apunte.color}-50 hover:text-${apunte.color}-600 rounded-xl transition-all border border-slate-100 flex-shrink-0">
+                    <button data-id="${apunte.id}" aria-label="Descargar ficha de ${apunte.titulo}" class="btn-descargar-apunte p-2.5 bg-slate-50 text-slate-700 ${estilo.hover} rounded-xl transition-all border border-slate-100 flex-shrink-0">
                         <span class="material-symbols-outlined text-xl" aria-hidden="true">download</span>
                     </button>
                 </div>
@@ -69,9 +114,11 @@ class Vista {
     }
 
     renderizarCalendario(eventos) {
-        this.contenedorCalendario.innerHTML = eventos.map(evento => `
+        this.contenedorCalendario.innerHTML = eventos.map(evento => {
+            const estilo = this.estilosColor[evento.color] || this.estilosColor.blue;
+            return `
             <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-4 md:p-6 relative group">
-                <button data-id="${evento.id}" aria-label="Eliminar evento ${evento.materia}" class="btn-eliminar-evento absolute top-4 right-4 text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all">
+                <button data-id="${evento.id}" aria-label="Eliminar evento ${evento.materia}" class="btn-eliminar-evento absolute top-4 right-4 text-slate-400 hover:text-red-600 opacity-70 md:opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all">
                     <span class="material-symbols-outlined" aria-hidden="true">delete</span>
                 </button>
                 <div class="flex gap-4">
@@ -80,13 +127,14 @@ class Vista {
                         <p class="text-3xl md:text-5xl font-bold text-slate-900">${evento.dia}</p>
                     </div>
                     <div class="flex-1 pr-6">
-                        <span class="inline-block bg-${evento.color}-100 text-${evento.color}-600 text-[10px] md:text-xs font-bold uppercase px-2 py-1 rounded-full mb-2">${evento.tipo}</span>
+                        <span class="inline-block ${estilo.pill} text-[10px] md:text-xs font-bold uppercase px-2 py-1 rounded-full mb-2">${evento.tipo}</span>
                         <h3 class="font-semibold text-slate-900 md:text-lg">${evento.materia}</h3>
-                        <p class="mt-1 text-xs md:text-sm text-slate-500">${evento.detalle}</p>
+                        <p class="mt-1 text-xs md:text-sm text-slate-600">${evento.detalle}</p>
                     </div>
                 </div>
             </div>
-        `).join('');
+            `;
+        }).join('');
     }
 
     renderizarAlertas(eventos) {
@@ -94,7 +142,6 @@ class Vista {
         const hoy = new Date();
         hoy.setHours(0, 0, 0, 0);
 
-        // Filtra eventos futuros, los ordena por fecha y toma máximo 3
         const eventosFuturos = eventos
             .filter(e => new Date(e.fecha + 'T12:00:00') >= hoy)
             .sort((a, b) => new Date(a.fecha) - new Date(b.fecha))
@@ -105,7 +152,12 @@ class Vista {
             return;
         }
 
-        // Dibuja cada evento con su respectivo color según urgencia
+        const estilosAlerta = {
+            red: { box: 'bg-red-50 border-red-500 hover:bg-red-100', text: 'text-red-700', badge: 'bg-red-200 text-red-800' },
+            amber: { box: 'bg-amber-50 border-amber-500 hover:bg-amber-100', text: 'text-amber-700', badge: 'bg-amber-200 text-amber-800' },
+            blue: { box: 'bg-blue-50 border-blue-500 hover:bg-blue-100', text: 'text-blue-700', badge: 'bg-blue-200 text-blue-800' }
+        };
+
         contenedor.innerHTML = eventosFuturos.map(proximo => {
             const fechaProximo = new Date(proximo.fecha + 'T12:00:00');
             const diasRestantes = Math.ceil((fechaProximo - hoy) / (1000 * 60 * 60 * 24));
@@ -114,13 +166,14 @@ class Vista {
             if (diasRestantes <= 7) color = 'red';
             else if (diasRestantes <= 21) color = 'amber';
 
-            let textoDias = diasRestantes === 0 ? 'Hoy' : `Faltan ${diasRestantes} días`;
+            const st = estilosAlerta[color];
+            const textoDias = diasRestantes === 0 ? 'Hoy' : `Faltan ${diasRestantes} días`;
 
             return `
-                <div class="p-3 md:p-4 bg-${color}-50 border-l-4 border-${color}-500 rounded-r-xl mb-3 last:mb-0 shadow-sm transition-all hover:bg-${color}-100">
-                    <p class="text-xs md:text-sm text-${color}-600 font-bold uppercase tracking-wider flex justify-between items-center">
+                <div class="p-3 md:p-4 ${st.box} border-l-4 rounded-r-xl mb-3 last:mb-0 shadow-sm transition-all">
+                    <p class="text-xs md:text-sm ${st.text} font-bold uppercase tracking-wider flex justify-between items-center">
                         <span>${textoDias} (${proximo.dia} ${proximo.mesStr})</span>
-                        <span class="text-[10px] bg-${color}-200 px-2 py-0.5 rounded-full">${proximo.tipo}</span>
+                        <span class="text-[10px] ${st.badge} px-2 py-0.5 rounded-full">${proximo.tipo}</span>
                     </p>
                     <p class="text-sm md:text-lg font-semibold text-slate-800 mt-1 line-clamp-1">${proximo.materia}</p>
                 </div>
@@ -128,12 +181,24 @@ class Vista {
         }).join('');
     }
 
+    bindCambioRol(handler) {
+        if (!this.selectorRol) return;
+        this.selectorRol.addEventListener('change', (e) => handler(e.target.value));
+    }
+
     bindNavegacion(handler) {
         this.botonesNav.forEach(boton => {
             boton.addEventListener('click', (e) => {
                 const idDestino = e.currentTarget.dataset.target;
-                if (idDestino) {
-                    handler(idDestino);
+                if (idDestino) handler(idDestino);
+            });
+            boton.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    const idDestino = e.currentTarget.dataset.target;
+                    if (idDestino) {
+                        e.preventDefault();
+                        handler(idDestino);
+                    }
                 }
             });
         });
@@ -156,11 +221,17 @@ class Vista {
     }
 
     bindFavoritos(handler) {
-        const botonesFav = document.querySelectorAll('.btn-favorito');
-        botonesFav.forEach(boton => {
+        document.querySelectorAll('.btn-favorito').forEach(boton => {
             boton.addEventListener('click', (e) => {
-                const id = parseInt(e.currentTarget.dataset.id);
-                handler(id);
+                handler(parseInt(e.currentTarget.dataset.id));
+            });
+        });
+    }
+
+    bindDescargarApunte(handler) {
+        document.querySelectorAll('.btn-descargar-apunte').forEach(boton => {
+            boton.addEventListener('click', (e) => {
+                handler(parseInt(e.currentTarget.dataset.id));
             });
         });
     }
@@ -169,23 +240,25 @@ class Vista {
         const form = document.getElementById('form-evento');
         form.addEventListener('submit', (e) => {
             e.preventDefault();
-            const materia = document.getElementById('input-materia').value;
+            const materia = document.getElementById('input-materia').value.trim();
             const fechaInput = document.getElementById('input-fecha').value;
-            
-            // Lee el rol directamente de la barra de navegación
-            const rol = document.getElementById('selector-rol-global').value;
-            
+            const rol = this.selectorRol ? this.selectorRol.value : 'estudiante';
+
             const fechaObj = new Date(fechaInput + 'T12:00:00');
             const meses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-            
-            // Asigna colores y textos según el rol seleccionado
+
             const tipo = rol === 'profesor' ? 'Parcial' : 'Personal';
             const color = rol === 'profesor' ? 'red' : 'blue';
-            const detalle = rol === 'profesor' ? 'Agregado por el Profesor' : 'Agregado por el Estudiante';
-            
-            handler({ 
-                fecha: fechaInput, materia, dia: fechaObj.getDate().toString().padStart(2, '0'), 
-                mesStr: meses[fechaObj.getMonth()], tipo, color, detalle 
+            const detalle = rol === 'profesor' ? 'Publicado por el Profesor' : 'Agregado por el Estudiante';
+
+            handler({
+                fecha: fechaInput,
+                materia,
+                dia: fechaObj.getDate().toString().padStart(2, '0'),
+                mesStr: meses[fechaObj.getMonth()],
+                tipo,
+                color,
+                detalle
             });
             form.reset();
         });
@@ -197,5 +270,40 @@ class Vista {
                 handler(parseInt(e.currentTarget.dataset.id));
             });
         });
+    }
+
+    descargarArchivo(contenido, nombreArchivo, tipoMime) {
+        const blob = new Blob([contenido], { type: tipoMime });
+        const url = URL.createObjectURL(blob);
+        const enlace = document.createElement('a');
+        enlace.href = url;
+        enlace.download = nombreArchivo;
+        document.body.appendChild(enlace);
+        enlace.click();
+        document.body.removeChild(enlace);
+        URL.revokeObjectURL(url);
+    }
+
+    bindRespaldo(onExportarJSON, onExportarCSV, onImportarArchivo) {
+        const btnJson = document.getElementById('btn-exportar-json');
+        const btnCsv = document.getElementById('btn-exportar-csv');
+        const inputArchivo = document.getElementById('input-importar-archivo');
+
+        if (btnJson) btnJson.addEventListener('click', onExportarJSON);
+        if (btnCsv) btnCsv.addEventListener('click', onExportarCSV);
+
+        if (inputArchivo) {
+            inputArchivo.addEventListener('change', (e) => {
+                const archivo = e.target.files[0];
+                if (!archivo) return;
+
+                const lector = new FileReader();
+                lector.onload = (evento) => {
+                    onImportarArchivo(archivo.name, evento.target.result);
+                    inputArchivo.value = '';
+                };
+                lector.readAsText(archivo, 'UTF-8');
+            });
+        }
     }
 }
